@@ -1,0 +1,952 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Galeri — Syennzar Paint</title>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --fire: #FF3D00;
+      --gold: #FFB800;
+      --dark: #0A0A0A;
+      --panel: #111;
+      --card: #161616;
+      --card2: #1c1c1c;
+      --muted: #777;
+      --light: #F2F2ED;
+      --border: #1f1f1f;
+    }
+
+    *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--dark);
+      color: var(--light);
+      font-family: 'DM Sans', sans-serif;
+      overflow-x: hidden;
+      cursor: none;
+    }
+
+    /* NOISE GRAIN */
+    body::after {
+      content:'';
+      position:fixed; inset:0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.035'/%3E%3C/svg%3E");
+      pointer-events:none; z-index:900; opacity:.5;
+    }
+
+    /* CURSOR */
+    .c-dot { width:7px;height:7px;background:var(--fire);border-radius:50%;position:fixed;top:0;left:0;pointer-events:none;z-index:9999;transform:translate(-50%,-50%); }
+    .c-ring { width:32px;height:32px;border:1.5px solid rgba(255,61,0,.5);border-radius:50%;position:fixed;top:0;left:0;pointer-events:none;z-index:9998;transform:translate(-50%,-50%);transition:width .2s,height .2s,opacity .2s; }
+    .c-ring.big { width:56px;height:56px;opacity:.25; }
+
+    /* NAV */
+    nav {
+      position:fixed; top:0; left:0; right:0; z-index:500;
+      display:flex; align-items:center; justify-content:space-between;
+      padding:1.1rem 2.5rem;
+      background:rgba(10,10,10,.96);
+      border-bottom:1px solid var(--border);
+      backdrop-filter:blur(12px);
+    }
+    .logo { font-family:'Bebas Neue',sans-serif; font-size:1.6rem; letter-spacing:.08em; color:var(--light); text-decoration:none; }
+    .logo span { color:var(--fire); }
+    .nav-right { display:flex; gap:2rem; align-items:center; }
+    .nav-link { font-family:'Syne',sans-serif; font-size:.75rem; font-weight:700; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); text-decoration:none; transition:color .2s; }
+    .nav-link:hover { color:var(--light); }
+    .nav-link.active { color:var(--fire); }
+    .nav-back {
+      font-family:'Syne',sans-serif; font-size:.72rem; font-weight:700;
+      letter-spacing:.1em; text-transform:uppercase;
+      color:var(--light); text-decoration:none;
+      border:1px solid #2a2a2a; padding:.45rem 1.1rem; border-radius:2px;
+      transition:border-color .2s, color .2s;
+      display:flex; align-items:center; gap:.5rem;
+    }
+    .nav-back:hover { border-color:#555; color:var(--fire); }
+    .hamburger { display:none; flex-direction:column; gap:5px; background:none; border:none; cursor:pointer; padding:4px; }
+    .hamburger span { display:block; width:22px; height:2px; background:var(--light); transition:transform .3s,opacity .3s; }
+    .hamburger.open span:nth-child(1) { transform:translateY(7px) rotate(45deg); }
+    .hamburger.open span:nth-child(2) { opacity:0; }
+    .hamburger.open span:nth-child(3) { transform:translateY(-7px) rotate(-45deg); }
+    .mobile-menu {
+      display:none; position:fixed; top:0; left:0; right:0;
+      background:rgba(10,10,10,.98); backdrop-filter:blur(12px);
+      z-index:490; padding:70px 2rem 2rem;
+      flex-direction:column; gap:0;
+      border-bottom:1px solid var(--border);
+      transform:translateY(-110%); transition:transform .4s cubic-bezier(.4,0,.2,1);
+    }
+    .mobile-menu.open { transform:translateY(0); }
+    .mobile-menu a { text-decoration:none; color:var(--muted); font-family:'Syne',sans-serif; font-weight:700; font-size:.95rem; letter-spacing:.1em; text-transform:uppercase; padding:.9rem 0; border-bottom:1px solid var(--border); transition:color .2s; }
+    .mobile-menu a:hover,.mobile-menu a.active { color:var(--fire); }
+
+    /* PAGE HERO */
+    .page-hero {
+      padding: 110px 2.5rem 4rem;
+      position:relative; overflow:hidden;
+    }
+    .page-hero-bg {
+      position:absolute; inset:0;
+      background: radial-gradient(ellipse 70% 80% at 80% 50%, rgba(255,61,0,.1) 0%, transparent 65%),
+                  radial-gradient(ellipse 50% 60% at 10% 50%, rgba(255,184,0,.04) 0%, transparent 60%),
+                  var(--dark);
+    }
+    .page-hero-grid {
+      position:absolute; inset:0;
+      background-image: linear-gradient(rgba(255,255,255,.02) 1px,transparent 1px), linear-gradient(90deg,rgba(255,255,255,.02) 1px,transparent 1px);
+      background-size:55px 55px;
+      mask-image:radial-gradient(ellipse 90% 90% at 50% 50%,black,transparent);
+    }
+    .page-hero-inner { position:relative; z-index:2; max-width:700px; }
+    .page-hero-eyebrow {
+      font-family:'Syne',sans-serif; font-size:.65rem; font-weight:700;
+      letter-spacing:.25em; text-transform:uppercase; color:var(--fire);
+      margin-bottom:1rem; display:flex; align-items:center; gap:.7rem;
+    }
+    .page-hero-eyebrow::before { content:''; display:inline-block; width:32px; height:1px; background:var(--fire); }
+    .page-hero-title { font-family:'Bebas Neue',sans-serif; font-size:clamp(3rem,7vw,6rem); line-height:.92; letter-spacing:.03em; margin-bottom:1.2rem; }
+    .page-hero-title span { -webkit-text-stroke:1.5px rgba(255,255,255,.2); color:transparent; }
+    .page-hero-desc { color:var(--muted); font-size:.92rem; line-height:1.75; max-width:480px; }
+    .page-hero-stats {
+      position:absolute; right:2.5rem; bottom:4rem; z-index:2;
+      display:flex; gap:3rem;
+    }
+    .ph-stat-num { font-family:'Bebas Neue',sans-serif; font-size:2.4rem; line-height:1; }
+    .ph-stat-num span { color:var(--fire); }
+    .ph-stat-label { font-family:'Syne',sans-serif; font-size:.6rem; letter-spacing:.15em; text-transform:uppercase; color:var(--muted); margin-top:.2rem; }
+
+    /* FILTER BAR */
+    .filter-bar {
+      position:sticky; top:62px; z-index:100;
+      background:rgba(10,10,10,.97);
+      backdrop-filter:blur(14px);
+      border-bottom:1px solid var(--border);
+      padding:.9rem 2.5rem;
+      display:flex; align-items:center; justify-content:space-between; gap:1rem; flex-wrap:wrap;
+    }
+    .filter-tabs { display:flex; gap:.5rem; flex-wrap:wrap; }
+    .f-tab {
+      background:transparent; border:1px solid #252525; color:var(--muted);
+      font-family:'Syne',sans-serif; font-weight:700; font-size:.68rem;
+      letter-spacing:.12em; text-transform:uppercase;
+      padding:.45rem 1.1rem; border-radius:2px; cursor:pointer;
+      transition:all .2s; display:flex; align-items:center; gap:.4rem;
+    }
+    .f-tab:hover { border-color:#444; color:var(--light); }
+    .f-tab.active { background:var(--fire); border-color:var(--fire); color:#fff; }
+    .f-tab .badge { background:rgba(255,255,255,.15); font-size:.58rem; padding:.08rem .4rem; border-radius:20px; }
+    .f-tab.active .badge { background:rgba(255,255,255,.25); }
+    .filter-sort {
+      display:flex; align-items:center; gap:.5rem;
+      font-family:'Syne',sans-serif; font-size:.65rem; font-weight:700;
+      letter-spacing:.1em; text-transform:uppercase; color:var(--muted);
+    }
+    .sort-btn {
+      background:transparent; border:1px solid #252525; color:var(--muted);
+      font-family:'Syne',sans-serif; font-weight:700; font-size:.65rem;
+      letter-spacing:.1em; text-transform:uppercase;
+      padding:.4rem .9rem; border-radius:2px; cursor:pointer; transition:all .2s;
+    }
+    .sort-btn.active { border-color:var(--fire); color:var(--fire); }
+    .sort-btn:hover { border-color:#555; color:var(--light); }
+
+    /* MAIN CONTENT */
+    .gallery-page { padding:2rem 2.5rem 5rem; }
+
+    /* ── IMAGE MASONRY ── */
+    .masonry-wrap { display:none; }
+    .masonry-wrap.visible { display:block; }
+    .masonry {
+      columns: 4;
+      column-gap: .75rem;
+    }
+    .masonry-item {
+      break-inside:avoid;
+      margin-bottom:.75rem;
+      position:relative; overflow:hidden;
+      border-radius:6px; border:1px solid var(--border);
+      cursor:zoom-in;
+      transition:transform .35s cubic-bezier(.4,0,.2,1), border-color .3s;
+    }
+    .masonry-item:hover { transform:translateY(-3px); border-color:#333; }
+    .masonry-item img { width:100%; display:block; filter:brightness(.78) saturate(1.15); transition:transform .55s ease, filter .4s; }
+    .masonry-item:hover img { transform:scale(1.04); filter:brightness(.92) saturate(1.25); }
+    .masonry-overlay {
+      position:absolute; inset:0;
+      background:linear-gradient(to top,rgba(0,0,0,.88) 0%,rgba(0,0,0,.05) 45%,transparent 100%);
+      opacity:0; transition:opacity .35s;
+      display:flex; flex-direction:column; justify-content:flex-end; padding:1.1rem;
+    }
+    .masonry-item:hover .masonry-overlay { opacity:1; }
+    .m-overlay-top { position:absolute; top:.8rem; right:.8rem; opacity:0; transition:opacity .35s; }
+    .masonry-item:hover .m-overlay-top { opacity:1; }
+    .zoom-pill {
+      background:rgba(255,61,0,.85); backdrop-filter:blur(4px);
+      width:34px; height:34px; border-radius:50%;
+      display:flex; align-items:center; justify-content:center; font-size:.85rem;
+    }
+    .m-num {
+      position:absolute; top:.8rem; left:.8rem;
+      font-family:'Bebas Neue',sans-serif; font-size:1.1rem;
+      color:rgba(255,255,255,.25); line-height:1;
+    }
+    .m-label { font-family:'Syne',sans-serif; font-weight:700; font-size:.82rem; color:var(--light); }
+    .m-sub { font-size:.7rem; color:rgba(255,255,255,.5); margin-top:.15rem; }
+    .m-bar { width:20px; height:2px; background:var(--fire); margin:.35rem 0; }
+
+    /* ── VIDEO GRID ── */
+    .video-wrap { display:none; }
+    .video-wrap.visible { display:block; }
+    .video-grid {
+      display:grid;
+      grid-template-columns:repeat(3,1fr);
+      gap:1rem;
+    }
+    .video-card {
+      background:var(--card);
+      border:1px solid var(--border);
+      border-radius:8px; overflow:hidden;
+      transition:transform .3s, border-color .3s;
+      cursor:pointer;
+    }
+    .video-card:hover { transform:translateY(-4px); border-color:#333; }
+    .video-thumb {
+      position:relative; aspect-ratio:16/9; overflow:hidden; background:#0d0d0d;
+    }
+    .video-thumb video {
+      width:100%; height:100%; object-fit:cover;
+      filter:brightness(.65) saturate(1.1);
+      transition:filter .4s;
+      pointer-events:none;
+    }
+    .video-card:hover .video-thumb video { filter:brightness(.85) saturate(1.2); }
+    .video-play-btn {
+      position:absolute; top:50%; left:50%; transform:translate(-50%,-50%);
+      width:56px; height:56px; border-radius:50%;
+      background:rgba(255,61,0,.9); backdrop-filter:blur(4px);
+      display:flex; align-items:center; justify-content:center;
+      font-size:1.4rem; color:#fff;
+      box-shadow:0 0 0 8px rgba(255,61,0,.2);
+      transition:transform .25s, box-shadow .25s;
+    }
+    .video-card:hover .video-play-btn { transform:translate(-50%,-50%) scale(1.12); box-shadow:0 0 0 14px rgba(255,61,0,.15); }
+    .video-duration {
+      position:absolute; bottom:.6rem; right:.7rem;
+      background:rgba(0,0,0,.75); backdrop-filter:blur(4px);
+      font-family:'Syne',sans-serif; font-size:.6rem; font-weight:700;
+      letter-spacing:.08em; color:#fff;
+      padding:.15rem .5rem; border-radius:2px;
+    }
+    .video-num-badge {
+      position:absolute; top:.6rem; left:.7rem;
+      background:var(--fire);
+      font-family:'Bebas Neue',sans-serif; font-size:1rem; color:#fff;
+      width:28px; height:28px; border-radius:50%;
+      display:flex; align-items:center; justify-content:center; line-height:1;
+    }
+    .video-info { padding:1rem 1.2rem 1.2rem; }
+    .video-title { font-family:'Syne',sans-serif; font-weight:700; font-size:.88rem; margin-bottom:.3rem; }
+    .video-meta { display:flex; align-items:center; gap:.7rem; }
+    .video-tag {
+      font-family:'Syne',sans-serif; font-size:.6rem; font-weight:700;
+      letter-spacing:.12em; text-transform:uppercase;
+      color:var(--fire); border:1px solid rgba(255,61,0,.3);
+      padding:.15rem .5rem; border-radius:2px;
+    }
+    .video-date { font-size:.72rem; color:var(--muted); }
+
+    /* SECTION DIVIDER */
+    .section-sep {
+      display:flex; align-items:center; gap:1.2rem;
+      margin:3rem 0 2rem;
+    }
+    .section-sep-line { flex:1; height:1px; background:var(--border); }
+    .section-sep-label {
+      font-family:'Syne',sans-serif; font-size:.65rem; font-weight:700;
+      letter-spacing:.2em; text-transform:uppercase; color:var(--muted);
+      white-space:nowrap;
+    }
+    .section-sep-count {
+      font-family:'Bebas Neue',sans-serif; font-size:1rem; color:var(--fire);
+    }
+
+    /* LIGHTBOX */
+    .lb {
+      position:fixed; inset:0; z-index:8000;
+      background:rgba(0,0,0,0); pointer-events:none;
+      transition:background .3s;
+      display:flex; align-items:center; justify-content:center;
+    }
+    .lb.open { background:rgba(0,0,0,.95); pointer-events:all; }
+    .lb-box {
+      position:relative; max-width:92vw; max-height:88vh;
+      opacity:0; transform:scale(.93);
+      transition:opacity .3s, transform .3s;
+    }
+    .lb.open .lb-box { opacity:1; transform:scale(1); }
+    .lb-img { max-width:92vw; max-height:82vh; object-fit:contain; display:block; border-radius:6px; border:1px solid #222; }
+    .lb-close {
+      position:absolute; top:-2.5rem; right:0;
+      background:none; border:none; color:var(--muted);
+      font-size:1.6rem; cursor:pointer; line-height:1; transition:color .2s;
+    }
+    .lb-close:hover { color:var(--fire); }
+    .lb-prev, .lb-next {
+      position:absolute; top:50%; transform:translateY(-50%);
+      background:rgba(20,20,20,.85); backdrop-filter:blur(8px);
+      border:1px solid #333; color:var(--light); font-size:1.1rem;
+      width:44px; height:44px; border-radius:50%; cursor:pointer;
+      display:flex; align-items:center; justify-content:center;
+      transition:background .2s, border-color .2s; z-index:2;
+    }
+    .lb-prev:hover,.lb-next:hover { background:var(--fire); border-color:var(--fire); }
+    .lb-prev { left:-3.5rem; }
+    .lb-next { right:-3.5rem; }
+    .lb-caption { text-align:center; margin-top:.9rem; }
+    .lb-caption-title { font-family:'Syne',sans-serif; font-weight:700; font-size:.88rem; }
+    .lb-caption-sub { font-size:.72rem; color:var(--muted); margin-top:.2rem; }
+    .lb-counter { position:absolute; bottom:-2rem; left:50%; transform:translateX(-50%); font-family:'Syne',sans-serif; font-size:.62rem; font-weight:700; letter-spacing:.15em; color:var(--muted); white-space:nowrap; }
+    .lb-thumb-strip {
+      position:absolute; bottom:-5.5rem; left:50%; transform:translateX(-50%);
+      display:flex; gap:.4rem; max-width:80vw; overflow-x:auto;
+      scrollbar-width:none;
+    }
+    .lb-thumb-strip::-webkit-scrollbar { display:none; }
+    .lb-thumb {
+      width:48px; height:36px; object-fit:cover; border-radius:3px;
+      border:1.5px solid transparent; opacity:.5; cursor:pointer;
+      transition:opacity .2s, border-color .2s; flex-shrink:0;
+    }
+    .lb-thumb.active { opacity:1; border-color:var(--fire); }
+
+    /* VIDEO LIGHTBOX */
+    .vlb {
+      position:fixed; inset:0; z-index:8000;
+      background:rgba(0,0,0,0); pointer-events:none;
+      transition:background .3s;
+      display:flex; align-items:center; justify-content:center;
+    }
+    .vlb.open { background:rgba(0,0,0,.97); pointer-events:all; }
+    .vlb-box {
+      position:relative; width:min(900px,90vw);
+      opacity:0; transform:scale(.93);
+      transition:opacity .3s, transform .3s;
+    }
+    .vlb.open .vlb-box { opacity:1; transform:scale(1); }
+    .vlb-close {
+      position:absolute; top:-2.5rem; right:0;
+      background:none; border:none; color:var(--muted);
+      font-size:1.6rem; cursor:pointer; line-height:1; transition:color .2s; z-index:2;
+    }
+    .vlb-close:hover { color:var(--fire); }
+    .vlb-video {
+      width:100%; border-radius:8px;
+      border:1px solid #222;
+      background:#000; display:block;
+    }
+    .vlb-caption { margin-top:.8rem; text-align:center; }
+    .vlb-caption-title { font-family:'Syne',sans-serif; font-weight:700; font-size:.88rem; }
+    .vlb-caption-sub { font-size:.72rem; color:var(--muted); margin-top:.15rem; }
+
+    /* FADE IN */
+    .fade-in { opacity:0; transform:translateY(24px); transition:opacity .6s ease, transform .6s ease; }
+    .fade-in.show { opacity:1; transform:translateY(0); }
+    .d1 { transition-delay:.05s; } .d2 { transition-delay:.1s; } .d3 { transition-delay:.15s; } .d4 { transition-delay:.2s; }
+
+    /* SCROLL TO TOP */
+    .to-top {
+      position:fixed; bottom:2rem; right:2rem; z-index:600;
+      width:44px; height:44px; border-radius:50%;
+      background:var(--card2); border:1px solid #2a2a2a;
+      color:var(--muted); font-size:1rem; cursor:pointer;
+      display:flex; align-items:center; justify-content:center;
+      transition:all .2s; opacity:0; pointer-events:none;
+    }
+    .to-top.show { opacity:1; pointer-events:all; }
+    .to-top:hover { background:var(--fire); border-color:var(--fire); color:#fff; }
+
+    /* RESPONSIVE */
+    @media (max-width:1024px) {
+      .masonry { columns:3; }
+      .video-grid { grid-template-columns:repeat(2,1fr); }
+    }
+    @media (max-width:768px) {
+      nav { padding:1rem 1.5rem; }
+      .nav-right .nav-link { display:none; }
+      .hamburger { display:flex; }
+      .mobile-menu { display:flex; }
+      .page-hero { padding:90px 1.5rem 3rem; }
+      .page-hero-stats { position:static; margin-top:2rem; gap:2rem; flex-wrap:wrap; }
+      .filter-bar { padding:.8rem 1.5rem; top:58px; }
+      .gallery-page { padding:1.5rem 1.5rem 4rem; }
+      .masonry { columns:2; }
+      .video-grid { grid-template-columns:1fr; }
+      .lb-prev { left:-2rem; }
+      .lb-next { right:-2rem; }
+      .lb-thumb-strip { display:none; }
+      body { cursor:auto; }
+      .c-dot,.c-ring { display:none; }
+    }
+    @media (max-width:480px) {
+      .masonry { columns:1; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- CURSOR -->
+<div class="c-dot" id="cDot"></div>
+<div class="c-ring" id="cRing"></div>
+
+<!-- SCROLL TO TOP -->
+<button class="to-top" id="toTop" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑</button>
+
+<!-- NAV -->
+<nav>
+  <a href="index.html" class="logo">Syennzar<span>Paint</span></a>
+  <div class="nav-right">
+    <a href="landing-cat-mobil.html#layanan" class="nav-link">Layanan</a>
+    <a href="landing-cat-mobil.html#paket" class="nav-link">Paket</a>
+    <a href="galeri.html" class="nav-link active">Galeri</a>
+    <a href="landing-cat-mobil.html#kontak" class="nav-link">Kontak</a>
+    <a href="landing-cat-mobil.html#kontak" class="nav-back">← Kembali</a>
+  </div>
+  <button class="hamburger" id="hamBtn" onclick="toggleMob()" aria-label="Menu"><span></span><span></span><span></span></button>
+</nav>
+<div class="mobile-menu" id="mobMenu">
+  <a href="landing-cat-mobil.html" onclick="toggleMob()">Beranda</a>
+  <a href="landing-cat-mobil.html#layanan" onclick="toggleMob()">Layanan</a>
+  <a href="landing-cat-mobil.html#paket" onclick="toggleMob()">Paket Harga</a>
+  <a href="galeri.html" class="active" onclick="toggleMob()">Galeri</a>
+  <a href="landing-cat-mobil.html#kontak" onclick="toggleMob()">Kontak</a>
+</div>
+
+<!-- PAGE HERO -->
+<div class="page-hero">
+  <div class="page-hero-bg"></div>
+  <div class="page-hero-grid"></div>
+  <div class="page-hero-inner fade-in show">
+    <div class="page-hero-eyebrow">Portofolio Hasil Kerja</div>
+    <h1 class="page-hero-title"><span>GALERI</span><br>SYENNZAR PAINT</h1>
+    <p class="page-hero-desc">Koleksi foto dan video dokumentasi hasil pengecatan kendaraan kami. Setiap karya adalah cermin komitmen kami terhadap kualitas premium.</p>
+  </div>
+  <div class="page-hero-stats fade-in show d2">
+    <div>
+      <div class="ph-stat-num">16<span>+</span></div>
+      <div class="ph-stat-label">Foto Portofolio</div>
+    </div>
+    <div>
+      <div class="ph-stat-num">6<span>+</span></div>
+      <div class="ph-stat-label">Video Dokumentasi</div>
+    </div>
+    <div>
+      <div class="ph-stat-num">5K<span>+</span></div>
+      <div class="ph-stat-label">Kendaraan Selesai</div>
+    </div>
+  </div>
+</div>
+
+<!-- FILTER BAR -->
+<div class="filter-bar">
+  <div class="filter-tabs">
+    <button class="f-tab active" onclick="setTab('all',this)">Semua <span class="badge">22</span></button>
+    <button class="f-tab" onclick="setTab('foto',this)">📷 Foto <span class="badge">16</span></button>
+    <button class="f-tab" onclick="setTab('video',this)">🎬 Video <span class="badge">6</span></button>
+  </div>
+  <div class="filter-sort">
+    <span>Urutan:</span>
+    <button class="sort-btn active" onclick="setSortActive(this)">Terbaru</button>
+    <button class="sort-btn" onclick="setSortActive(this)">Terpopuler</button>
+  </div>
+</div>
+
+<!-- GALLERY PAGE CONTENT -->
+<div class="gallery-page">
+
+  <!-- ── FOTO SECTION ── -->
+  <div class="masonry-wrap visible" id="fotoWrap">
+    <div class="section-sep fade-in show">
+      <div class="section-sep-line"></div>
+      <div class="section-sep-label">Galeri Foto</div>
+      <div class="section-sep-count">16 Karya</div>
+      <div class="section-sep-line"></div>
+    </div>
+
+    <div class="masonry" id="masonryGrid">
+
+      <div class="masonry-item fade-in show" onclick="openLb(0)">
+        <span class="m-num">01</span>
+        <img src="/images/image1.jpeg" alt="Portofolio 1" loading="lazy"/>
+        <div class="m-overlay-top"><div class="zoom-pill">🔍</div></div>
+        <div class="masonry-overlay">
+          <div class="m-bar"></div>
+          <div class="m-label">Cat Full Body</div>
+          <div class="m-sub">Hasil Pengecatan Premium</div>
+        </div>
+      </div>
+
+      <div class="masonry-item fade-in show d1" onclick="openLb(1)">
+        <span class="m-num">02</span>
+        <img src="/images/image2.jpeg" alt="Portofolio 2" loading="lazy"/>
+        <div class="m-overlay-top"><div class="zoom-pill">🔍</div></div>
+        <div class="masonry-overlay">
+          <div class="m-bar"></div>
+          <div class="m-label">Custom Motor</div>
+          <div class="m-sub">Airbrush & Cat Solid</div>
+        </div>
+      </div>
+
+      <div class="masonry-item fade-in show d2" onclick="openLb(2)">
+        <span class="m-num">03</span>
+        <img src="/images/image3.jpeg" alt="Portofolio 3" loading="lazy"/>
+        <div class="m-overlay-top"><div class="zoom-pill">🔍</div></div>
+        <div class="masonry-overlay">
+          <div class="m-bar"></div>
+          <div class="m-label">Ceramic Coating</div>
+          <div class="m-sub">Perlindungan Nano</div>
+        </div>
+      </div>
+
+      <div class="masonry-item fade-in show d3" onclick="openLb(3)">
+        <span class="m-num">04</span>
+        <img src="/images/image4.jpeg" alt="Portofolio 4" loading="lazy"/>
+        <div class="m-overlay-top"><div class="zoom-pill">🔍</div></div>
+        <div class="masonry-overlay">
+          <div class="m-bar"></div>
+          <div class="m-label">Cat Partial</div>
+          <div class="m-sub">Bumper & Panel</div>
+        </div>
+      </div>
+
+      <div class="masonry-item fade-in show" onclick="openLb(4)">
+        <span class="m-num">05</span>
+        <img src="/images/image5.jpeg" alt="Portofolio 5" loading="lazy"/>
+        <div class="m-overlay-top"><div class="zoom-pill">🔍</div></div>
+        <div class="masonry-overlay">
+          <div class="m-bar"></div>
+          <div class="m-label">Cat Full Body</div>
+          <div class="m-sub">Warna Metalik</div>
+        </div>
+      </div>
+
+      <div class="masonry-item fade-in show d1" onclick="openLb(5)">
+        <span class="m-num">06</span>
+        <img src="/images/image6.jpeg" alt="Portofolio 6" loading="lazy"/>
+        <div class="m-overlay-top"><div class="zoom-pill">🔍</div></div>
+        <div class="masonry-overlay">
+          <div class="m-bar"></div>
+          <div class="m-label">PPF + Coating</div>
+          <div class="m-sub">Full Protection</div>
+        </div>
+      </div>
+
+      <div class="masonry-item fade-in show d2" onclick="openLb(6)">
+        <span class="m-num">07</span>
+        <img src="/images/image7.jpeg" alt="Portofolio 7" loading="lazy"/>
+        <div class="m-overlay-top"><div class="zoom-pill">🔍</div></div>
+        <div class="masonry-overlay">
+          <div class="m-bar"></div>
+          <div class="m-label">Cat Retro</div>
+          <div class="m-sub">Custom Vintage</div>
+        </div>
+      </div>
+
+      <div class="masonry-item fade-in show d3" onclick="openLb(7)">
+        <span class="m-num">08</span>
+        <img src="/images/image8.jpeg" alt="Portofolio 8" loading="lazy"/>
+        <div class="m-overlay-top"><div class="zoom-pill">🔍</div></div>
+        <div class="masonry-overlay">
+          <div class="m-bar"></div>
+          <div class="m-label">Poles & Detailing</div>
+          <div class="m-sub">Kilap Sempurna</div>
+        </div>
+      </div>
+
+      <div class="masonry-item fade-in show" onclick="openLb(8)">
+        <span class="m-num">09</span>
+        <img src="/images/image9.jpeg" alt="Portofolio 9" loading="lazy"/>
+        <div class="m-overlay-top"><div class="zoom-pill">🔍</div></div>
+        <div class="masonry-overlay">
+          <div class="m-bar"></div>
+          <div class="m-label">Cat Fleet</div>
+          <div class="m-sub">Armada Korporat</div>
+        </div>
+      </div>
+
+      <div class="masonry-item fade-in show d1" onclick="openLb(9)">
+        <span class="m-num">10</span>
+        <img src="/images/image10.jpeg" alt="Portofolio 10" loading="lazy"/>
+        <div class="m-overlay-top"><div class="zoom-pill">🔍</div></div>
+        <div class="masonry-overlay">
+          <div class="m-bar"></div>
+          <div class="m-label">Vinyl Wrap</div>
+          <div class="m-sub">Matte Finish</div>
+        </div>
+      </div>
+
+      <div class="masonry-item fade-in show d2" onclick="openLb(10)">
+        <span class="m-num">11</span>
+        <img src="/images/image11.jpeg" alt="Portofolio 11" loading="lazy"/>
+        <div class="m-overlay-top"><div class="zoom-pill">🔍</div></div>
+        <div class="masonry-overlay">
+          <div class="m-bar"></div>
+          <div class="m-label">Anti Karat</div>
+          <div class="m-sub">Underbody Treatment</div>
+        </div>
+      </div>
+
+      <div class="masonry-item fade-in show d3" onclick="openLb(11)">
+        <span class="m-num">12</span>
+        <img src="/images/image12.jpeg" alt="Portofolio 12" loading="lazy"/>
+        <div class="m-overlay-top"><div class="zoom-pill">🔍</div></div>
+        <div class="masonry-overlay">
+          <div class="m-bar"></div>
+          <div class="m-label">Custom Sport</div>
+          <div class="m-sub">Racing Style</div>
+        </div>
+      </div>
+
+      <div class="masonry-item fade-in show" onclick="openLb(12)">
+        <span class="m-num">13</span>
+        <img src="/images/image13.jpeg" alt="Portofolio 13" loading="lazy"/>
+        <div class="m-overlay-top"><div class="zoom-pill">🔍</div></div>
+        <div class="masonry-overlay">
+          <div class="m-bar"></div>
+          <div class="m-label">Cat Pearl</div>
+          <div class="m-sub">Premium Finish</div>
+        </div>
+      </div>
+
+      <div class="masonry-item fade-in show d1" onclick="openLb(13)">
+        <span class="m-num">14</span>
+        <img src="/images/image14.jpeg" alt="Portofolio 14" loading="lazy"/>
+        <div class="m-overlay-top"><div class="zoom-pill">🔍</div></div>
+        <div class="masonry-overlay">
+          <div class="m-bar"></div>
+          <div class="m-label">Motor Custom</div>
+          <div class="m-sub">Street Style</div>
+        </div>
+      </div>
+
+      <div class="masonry-item fade-in show d2" onclick="openLb(14)">
+        <span class="m-num">15</span>
+        <img src="/images/image15.jpeg" alt="Portofolio 15" loading="lazy"/>
+        <div class="m-overlay-top"><div class="zoom-pill">🔍</div></div>
+        <div class="masonry-overlay">
+          <div class="m-bar"></div>
+          <div class="m-label">Full Detailing</div>
+          <div class="m-sub">Showroom Ready</div>
+        </div>
+      </div>
+
+      <div class="masonry-item fade-in show d3" onclick="openLb(15)">
+        <span class="m-num">16</span>
+        <img src="/images/image16.jpeg" alt="Portofolio 16" loading="lazy"/>
+        <div class="m-overlay-top"><div class="zoom-pill">🔍</div></div>
+        <div class="masonry-overlay">
+          <div class="m-bar"></div>
+          <div class="m-label">Cat Eksklusif</div>
+          <div class="m-sub">Limited Edition</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ── VIDEO SECTION ── -->
+  <div class="video-wrap visible" id="videoWrap">
+    <div class="section-sep fade-in show">
+      <div class="section-sep-line"></div>
+      <div class="section-sep-label">Galeri Video</div>
+      <div class="section-sep-count">6 Video</div>
+      <div class="section-sep-line"></div>
+    </div>
+
+    <div class="video-grid">
+
+      <div class="video-card fade-in show" onclick="openVlb(0)">
+        <div class="video-thumb">
+          <video src="/images/vidio1.mp4" muted playsinline preload="metadata" onmouseenter="this.play()" onmouseleave="this.pause();this.currentTime=0"></video>
+          <div class="video-num-badge">1</div>
+          <div class="video-play-btn">▶</div>
+          <div class="video-duration">Video 1</div>
+        </div>
+        <div class="video-info">
+          <div class="video-title">Proses Pengecatan Full Body</div>
+          <div class="video-meta">
+            <span class="video-tag">Motor</span>
+            <span class="video-date">Dokumentasi Proses</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="video-card fade-in show d1" onclick="openVlb(1)">
+        <div class="video-thumb">
+          <video src="/images/vidio2.mp4" muted playsinline preload="metadata" onmouseenter="this.play()" onmouseleave="this.pause();this.currentTime=0"></video>
+          <div class="video-num-badge">2</div>
+          <div class="video-play-btn">▶</div>
+          <div class="video-duration">Video 2</div>
+        </div>
+        <div class="video-info">
+          <div class="video-title">Cat Body</div>
+          <div class="video-meta">
+            <span class="video-tag">Motor</span>
+            <span class="video-date">Behind The Scene</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="video-card fade-in show d2" onclick="openVlb(2)">
+        <div class="video-thumb">
+          <video src="/images/vidio3.mp4" muted playsinline preload="metadata" onmouseenter="this.play()" onmouseleave="this.pause();this.currentTime=0"></video>
+          <div class="video-num-badge">3</div>
+          <div class="video-play-btn">▶</div>
+          <div class="video-duration">Video 3</div>
+        </div>
+        <div class="video-info">
+          <div class="video-title">Cat Clear Mengkilap</div>
+          <div class="video-meta">
+            <span class="video-tag">Motor</span>
+            <span class="video-date">Proses Detail</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="video-card fade-in show d3" onclick="openVlb(3)">
+        <div class="video-thumb">
+          <video src="/images/vidio4.mp4" muted playsinline preload="metadata" onmouseenter="this.play()" onmouseleave="this.pause();this.currentTime=0"></video>
+          <div class="video-num-badge">4</div>
+          <div class="video-play-btn">▶</div>
+          <div class="video-duration">Video 4</div>
+        </div>
+        <div class="video-info">
+          <div class="video-title">Proses Cat Keranka Motor</div>
+          <div class="video-meta">
+            <span class="video-tag">Motor</span>
+            <span class="video-date">Hasil Nyata</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="video-card fade-in show d1" onclick="openVlb(4)">
+        <div class="video-thumb">
+          <video src="/images/vidio5.mp4" muted playsinline preload="metadata" onmouseenter="this.play()" onmouseleave="this.pause();this.currentTime=0"></video>
+          <div class="video-num-badge">5</div>
+          <div class="video-play-btn">▶</div>
+          <div class="video-duration">Video 5</div>
+        </div>
+        <div class="video-info">
+          <div class="video-title">Pengerjaan Fleet Korporat</div>
+          <div class="video-meta">
+            <span class="video-tag">Korporat</span>
+            <span class="video-date">Armada PT</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="video-card fade-in show d2" onclick="openVlb(5)">
+        <div class="video-thumb">
+          <video src="/images/vidio6.mp4" muted playsinline preload="metadata" onmouseenter="this.play()" onmouseleave="this.pause();this.currentTime=0"></video>
+          <div class="video-num-badge">6</div>
+          <div class="video-play-btn">▶</div>
+          <div class="video-duration">Video 6</div>
+        </div>
+        <div class="video-info">
+          <div class="video-title">Hasil Cat Part-Part Motor</div>
+          <div class="video-meta">
+            <span class="video-tag">Part Motor</span>
+            <span class="video-date">Quality Control</span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+</div><!-- end gallery-page -->
+
+<!-- IMAGE LIGHTBOX -->
+<div class="lb" id="lb" onclick="lbBgClose(event)">
+  <div class="lb-box" id="lbBox">
+    <button class="lb-close" onclick="closeLb()">✕</button>
+    <button class="lb-prev" onclick="lbNav(-1)">←</button>
+    <button class="lb-next" onclick="lbNav(1)">→</button>
+    <img class="lb-img" id="lbImg" src="" alt=""/>
+    <div class="lb-caption">
+      <div class="lb-caption-title" id="lbTitle"></div>
+      <div class="lb-caption-sub" id="lbSub"></div>
+    </div>
+    <div class="lb-counter" id="lbCounter"></div>
+    <div class="lb-thumb-strip" id="lbStrip"></div>
+  </div>
+</div>
+
+<!-- VIDEO LIGHTBOX -->
+<div class="vlb" id="vlb" onclick="vlbBgClose(event)">
+  <div class="vlb-box" id="vlbBox">
+    <button class="vlb-close" onclick="closeVlb()">✕</button>
+    <video class="vlb-video" id="vlbVideo" controls controlsList="nodownload">
+      <source src="" type="video/mp4"/>
+    </video>
+    <div class="vlb-caption">
+      <div class="vlb-caption-title" id="vlbTitle"></div>
+      <div class="vlb-caption-sub" id="vlbSub"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+  /* ── CURSOR ── */
+  const cDot = document.getElementById('cDot');
+  const cRing = document.getElementById('cRing');
+  let mx=0,my=0,rx=0,ry=0;
+  document.addEventListener('mousemove', e=>{ mx=e.clientX; my=e.clientY; cDot.style.left=mx+'px'; cDot.style.top=my+'px'; });
+  (function loop(){ rx+=(mx-rx)*.12; ry+=(my-ry)*.12; cRing.style.left=rx+'px'; cRing.style.top=ry+'px'; requestAnimationFrame(loop); })();
+  document.querySelectorAll('a,button,.masonry-item,.video-card').forEach(el=>{ el.addEventListener('mouseenter',()=>cRing.classList.add('big')); el.addEventListener('mouseleave',()=>cRing.classList.remove('big')); });
+
+  /* ── MOBILE MENU ── */
+  function toggleMob(){
+    document.getElementById('hamBtn').classList.toggle('open');
+    document.getElementById('mobMenu').classList.toggle('open');
+  }
+
+  /* ── SCROLL TO TOP ── */
+  const toTop = document.getElementById('toTop');
+  window.addEventListener('scroll',()=>{ toTop.classList.toggle('show', window.scrollY>400); });
+
+  /* ── FILTER TABS ── */
+  function setTab(mode, btn){
+    document.querySelectorAll('.f-tab').forEach(t=>t.classList.remove('active'));
+    btn.classList.add('active');
+    const fw = document.getElementById('fotoWrap');
+    const vw = document.getElementById('videoWrap');
+    if(mode==='all'){ fw.classList.add('visible'); vw.classList.add('visible'); }
+    else if(mode==='foto'){ fw.classList.add('visible'); vw.classList.remove('visible'); }
+    else { fw.classList.remove('visible'); vw.classList.add('visible'); }
+  }
+
+  function setSortActive(btn){
+    document.querySelectorAll('.sort-btn').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+  }
+
+  /* ── FADE IN ON SCROLL ── */
+  const io = new IntersectionObserver(entries=>{
+    entries.forEach(e=>{ if(e.isIntersecting) e.target.classList.add('show'); });
+  },{ threshold:0.08 });
+  document.querySelectorAll('.fade-in:not(.show)').forEach(el=>io.observe(el));
+
+  /* ── IMAGE DATA ── */
+  const imgs = [
+    { src:'/images/image1.jpeg',  label:'Cat Full Body',    sub:'Hasil Pengecatan Premium'  },
+    { src:'/images/image2.jpeg',  label:'Custom Motor',     sub:'Airbrush & Cat Solid'       },
+    { src:'/images/image3.jpeg',  label:'Ceramic Coating',  sub:'Perlindungan Nano'          },
+    { src:'/images/image4.jpeg',  label:'Cat Partial',      sub:'Bumper & Panel'             },
+    { src:'/images/image5.jpeg',  label:'Cat Full Body',    sub:'Warna Metalik'              },
+    { src:'/images/image6.jpeg',  label:'PPF + Coating',    sub:'Full Protection'            },
+    { src:'/images/image7.jpeg',  label:'Cat Retro',        sub:'Custom Vintage'             },
+    { src:'/images/image8.jpeg',  label:'Poles & Detailing',sub:'Kilap Sempurna'             },
+    { src:'/images/image9.jpeg',  label:'Cat Fleet',        sub:'Armada Korporat'            },
+    { src:'/images/image10.jpeg', label:'Vinyl Wrap',       sub:'Matte Finish'               },
+    { src:'/images/image11.jpeg', label:'Anti Karat',       sub:'Underbody Treatment'        },
+    { src:'/images/image12.jpeg', label:'Custom Sport',     sub:'Racing Style'               },
+    { src:'/images/image13.jpeg', label:'Cat Pearl',        sub:'Premium Finish'             },
+    { src:'/images/image14.jpeg', label:'Motor Custom',     sub:'Street Style'               },
+    { src:'/images/image15.jpeg', label:'Full Detailing',   sub:'Showroom Ready'             },
+    { src:'/images/image16.jpeg', label:'Cat Eksklusif',    sub:'Limited Edition'            },
+  ];
+
+  /* ── LIGHTBOX ── */
+  let lbIdx = 0;
+  function openLb(i){
+    lbIdx = i;
+    document.getElementById('lb').classList.add('open');
+    document.body.style.overflow='hidden';
+    renderLb();
+    buildStrip();
+  }
+  function closeLb(){
+    document.getElementById('lb').classList.remove('open');
+    document.body.style.overflow='';
+  }
+  function lbBgClose(e){ if(e.target===document.getElementById('lb')) closeLb(); }
+  function lbNav(d){ lbIdx=(lbIdx+d+imgs.length)%imgs.length; renderLb(); updateStrip(); }
+  function renderLb(){
+    const img=document.getElementById('lbImg');
+    img.style.opacity=0;
+    img.src=imgs[lbIdx].src;
+    img.onload=()=>{ img.style.transition='opacity .3s'; img.style.opacity=1; };
+    document.getElementById('lbTitle').textContent=imgs[lbIdx].label;
+    document.getElementById('lbSub').textContent=imgs[lbIdx].sub;
+    document.getElementById('lbCounter').textContent=`${lbIdx+1} / ${imgs.length}`;
+    updateStrip();
+  }
+  function buildStrip(){
+    const strip=document.getElementById('lbStrip');
+    strip.innerHTML='';
+    imgs.forEach((im,i)=>{
+      const t=document.createElement('img');
+      t.className='lb-thumb'+(i===lbIdx?' active':'');
+      t.src=im.src; t.alt='';
+      t.onclick=()=>{ lbIdx=i; renderLb(); };
+      strip.appendChild(t);
+    });
+    scrollThumb();
+  }
+  function updateStrip(){
+    document.querySelectorAll('.lb-thumb').forEach((t,i)=>{ t.classList.toggle('active',i===lbIdx); });
+    scrollThumb();
+  }
+  function scrollThumb(){
+    const strip=document.getElementById('lbStrip');
+    const active=strip.querySelector('.active');
+    if(active) active.scrollIntoView({behavior:'smooth',inline:'center',block:'nearest'});
+  }
+
+  /* ── VIDEO DATA ── */
+  const vids = [
+    { src:'images/vidio1.mp4', label:'Proses Pengecatan Full Body',       sub:'Dokumentasi Proses'  },
+    { src:'images/vidio2.mp4', label:'Custom Motor Full Body',              sub:'Behind The Scene'    },
+    { src:'images/vidio3.mp4', label:'Proses Cat Clear mengkilap',          sub:'Proses Detail'       },
+    { src:'images/vidio4.mp4', label:'Proses Cat Kerangka Motor',     sub:'Hasil Nyata'         },
+    { src:'images/vidio5.mp4', label:'Hasil Cat Tanki Motor',          sub:'Armada PT'           },
+    { src:'images/vidio6.mp4', label:'Hasil Cat Part-Part Motor',   sub:'Quality Control'     },
+  ];
+
+  /* ── VIDEO LIGHTBOX ── */
+  function openVlb(i){
+    const vlb=document.getElementById('vlb');
+    const vid=document.getElementById('vlbVideo');
+    vid.src=vids[i].src;
+    document.getElementById('vlbTitle').textContent=vids[i].label;
+    document.getElementById('vlbSub').textContent=vids[i].sub;
+    vlb.classList.add('open');
+    document.body.style.overflow='hidden';
+    vid.load(); vid.play().catch(()=>{});
+  }
+  function closeVlb(){
+    const vlb=document.getElementById('vlb');
+    const vid=document.getElementById('vlbVideo');
+    vid.pause(); vid.src='';
+    vlb.classList.remove('open');
+    document.body.style.overflow='';
+  }
+  function vlbBgClose(e){ if(e.target===document.getElementById('vlb')) closeVlb(); }
+
+  /* ── KEYBOARD ── */
+  document.addEventListener('keydown',e=>{
+    if(document.getElementById('lb').classList.contains('open')){
+      if(e.key==='ArrowRight') lbNav(1);
+      if(e.key==='ArrowLeft') lbNav(-1);
+      if(e.key==='Escape') closeLb();
+    }
+    if(document.getElementById('vlb').classList.contains('open')){
+      if(e.key==='Escape') closeVlb();
+    }
+  });
+</script>
+</body>
+</html>
